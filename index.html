@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>관리시스템 프로토타입</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-light: #eff6ff;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --gray-50: #f9fafb;
+      --gray-100: #f3f4f6;
+      --gray-200: #e5e7eb;
+      --gray-300: #d1d5db;
+      --gray-400: #9ca3af;
+      --gray-500: #6b7280;
+      --gray-600: #4b5563;
+      --gray-700: #374151;
+      --gray-800: #1f2937;
+      --gray-900: #111827;
+      --radius: 6px;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,.05);
+      --shadow: 0 1px 3px rgba(0,0,0,.1), 0 1px 2px rgba(0,0,0,.06);
+      --shadow-md: 0 4px 6px rgba(0,0,0,.07), 0 2px 4px rgba(0,0,0,.06);
+      --shadow-lg: 0 10px 25px rgba(0,0,0,.12), 0 4px 10px rgba(0,0,0,.08);
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Noto Sans KR',-apple-system,sans-serif;background:#f0f2f5;color:var(--gray-800);font-size:13px;line-height:1.5;}
+
+    /* ─── GNB ─────────────────────────────────── */
+    .gnb{position:fixed;top:0;left:0;right:0;height:54px;background:#1e293b;display:flex;align-items:center;padding:0 28px;z-index:1000;box-shadow:0 2px 8px rgba(0,0,0,.25);}
+    .gnb-logo{color:#fff;font-weight:700;font-size:15px;letter-spacing:-.3px;margin-right:48px;white-space:nowrap;flex-shrink:0;}
+    .gnb-logo span{color:#60a5fa;}
+    .gnb-nav{display:flex;align-items:center;height:100%;list-style:none;flex:1;}
+    .gnb-item{position:relative;height:100%;display:flex;align-items:center;}
+    .gnb-item>a{display:flex;align-items:center;gap:4px;height:100%;padding:0 16px;color:#94a3b8;text-decoration:none;font-size:13px;font-weight:500;transition:color .15s;white-space:nowrap;cursor:pointer;}
+    .gnb-item:hover>a,.gnb-item.active>a{color:#fff;}
+    .gnb-item.active>a{border-bottom:2px solid #60a5fa;}
+    .gnb-arrow{font-size:9px;transition:transform .2s;}
+    .gnb-item:hover .gnb-arrow{transform:rotate(180deg);}
+    .gnb-sub{display:none;position:absolute;top:54px;left:0;background:#fff;min-width:200px;border-radius:0 0 8px 8px;box-shadow:var(--shadow-lg);border-top:2px solid var(--primary);list-style:none;z-index:1001;}
+    .gnb-item:hover .gnb-sub{display:block;}
+    .gnb-sub li a{display:block;padding:10px 18px;color:var(--gray-600);text-decoration:none;font-size:13px;transition:background .1s,color .1s;border-bottom:1px solid var(--gray-50);}
+    .gnb-sub li:last-child a{border-bottom:none;border-radius:0 0 6px 6px;}
+    .gnb-sub li a:hover{background:var(--primary-light);color:var(--primary);}
+    .gnb-sub li.active a{background:var(--primary-light);color:var(--primary);font-weight:600;}
+    .gnb-user{margin-left:auto;color:#94a3b8;font-size:12px;display:flex;align-items:center;gap:8px;}
+    .gnb-user-dot{width:28px;height:28px;background:#475569;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#e2e8f0;}
+
+    /* ─── LAYOUT ─────────────────────────────── */
+    .layout{padding-top:54px;min-height:100vh;}
+    .breadcrumb{padding:12px 28px;font-size:12px;color:var(--gray-500);display:flex;align-items:center;gap:6px;background:#fff;border-bottom:1px solid var(--gray-100);}
+    .breadcrumb a{color:var(--gray-500);text-decoration:none;}
+    .breadcrumb a:hover{color:var(--primary);}
+    .breadcrumb-sep{color:var(--gray-300);}
+    .breadcrumb-cur{color:var(--gray-700);font-weight:500;}
+    .content{max-width:1600px;margin:0 auto;padding:24px 28px;}
+
+    /* ─── PAGE HEADER ─────────────────────────── */
+    .page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+    .page-title{font-size:20px;font-weight:700;color:var(--gray-900);letter-spacing:-.3px;}
+
+    /* ─── BUTTONS ─────────────────────────────── */
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:7px 14px;border-radius:var(--radius);font-size:13px;font-weight:500;cursor:pointer;border:1px solid transparent;transition:all .15s;font-family:inherit;white-space:nowrap;line-height:1.4;}
+    .btn:disabled{opacity:.45;cursor:not-allowed;pointer-events:none;}
+    .btn-primary{background:var(--primary);color:#fff;border-color:var(--primary);}
+    .btn-primary:hover{background:var(--primary-dark);border-color:var(--primary-dark);}
+    .btn-secondary{background:#fff;color:var(--gray-700);border-color:var(--gray-300);}
+    .btn-secondary:hover{background:var(--gray-50);border-color:var(--gray-400);}
+    .btn-success{background:#16a34a;color:#fff;border-color:#16a34a;}
+    .btn-success:hover{background:#15803d;}
+    .btn-warning{background:#d97706;color:#fff;border-color:#d97706;}
+    .btn-warning:hover{background:#b45309;}
+    .btn-danger{background:#fff;color:var(--danger);border-color:#fca5a5;}
+    .btn-danger:hover{background:#fef2f2;border-color:var(--danger);}
+    .btn-ghost{background:transparent;color:var(--gray-500);border-color:transparent;}
+    .btn-ghost:hover{background:var(--gray-100);color:var(--gray-700);}
+    .btn-sm{padding:5px 12px;font-size:12px;}
+    .btn-xs{padding:3px 9px;font-size:11px;}
+    .btn-toggle{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border:1px solid var(--gray-300);border-radius:4px;font-size:11px;cursor:pointer;background:#fff;color:var(--gray-600);transition:all .15s;font-family:inherit;font-weight:500;}
+    .btn-toggle.on{background:var(--primary-light);border-color:#93c5fd;color:var(--primary);}
+
+    /* ─── FORM CONTROLS ───────────────────────── */
+    .form-select,.form-input{height:34px;padding:0 10px;border:1px solid var(--gray-300);border-radius:4px;font-size:13px;font-family:inherit;color:var(--gray-700);background:#fff;transition:border-color .15s,box-shadow .15s;}
+    .form-select:focus,.form-input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.1);}
+    .form-select{min-width:130px;cursor:pointer;}
+    .field-group{display:flex;flex-direction:column;gap:4px;}
+    .field-label{font-size:11px;font-weight:600;color:var(--gray-500);letter-spacing:.2px;}
+
+    /* ─── SEARCH BAR ──────────────────────────── */
+    .search-bar{background:#fff;border:1px solid var(--gray-200);border-radius:var(--radius);padding:14px 18px;display:flex;align-items:flex-end;gap:10px;margin-bottom:18px;box-shadow:var(--shadow-sm);flex-wrap:wrap;}
+
+    /* ─── EMPTY STATE ─────────────────────────── */
+    .empty-state{background:#fff;border:1px solid var(--gray-200);border-radius:var(--radius);padding:56px 32px;text-align:center;color:var(--gray-400);font-size:14px;box-shadow:var(--shadow-sm);}
+    .empty-state-icon{font-size:36px;margin-bottom:12px;opacity:.4;}
+
+    /* ─── ACCORDION ───────────────────────────── */
+    .results-area{display:flex;flex-direction:column;gap:8px;}
+    .acc-item{background:#fff;border:1px solid var(--gray-200);border-radius:var(--radius);box-shadow:var(--shadow-sm);overflow:hidden;transition:box-shadow .2s;}
+    .acc-item:hover{box-shadow:var(--shadow);}
+    .acc-header{display:flex;align-items:center;padding:0 14px;gap:10px;min-height:52px;border-bottom:1px solid transparent;transition:background .1s;flex-wrap:wrap;}
+    .acc-item.open .acc-header{border-bottom-color:var(--gray-100);background:var(--gray-50);}
+    .acc-chevron{width:22px;height:22px;border:none;background:none;cursor:pointer;color:var(--gray-400);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:12px;transition:transform .2s,color .2s;padding:0;}
+    .acc-item.open .acc-chevron{transform:rotate(90deg);color:var(--primary);}
+    .item-name{font-weight:600;color:var(--gray-800);font-size:13.5px;min-width:160px;flex-shrink:0;}
+    .item-code{color:var(--gray-400);font-size:11px;font-family:'Courier New',monospace;min-width:170px;flex-shrink:0;}
+    .price-fields{display:flex;align-items:center;gap:6px;margin-left:12px;}
+    .price-fields-group{display:flex;align-items:center;gap:4px;}
+    .pl{font-size:11px;color:var(--gray-500);white-space:nowrap;}
+    .price-in{width:106px;height:30px;padding:0 8px;border:1px solid var(--gray-200);border-radius:4px;font-size:12px;font-family:inherit;text-align:right;color:var(--gray-700);background:var(--gray-50);transition:border-color .15s,background .15s;}
+    .price-in:focus{outline:none;border-color:var(--primary);background:#fff;}
+    .price-sep{width:1px;height:20px;background:var(--gray-200);margin:0 4px;flex-shrink:0;}
+    .header-acts{display:flex;align-items:center;gap:6px;margin-left:auto;flex-shrink:0;padding:8px 0;}
+
+    /* ─── POLICY TABLE ────────────────────────── */
+    .acc-body{display:none;}
+    .acc-item.open .acc-body{display:block;}
+    .policy-wrap{overflow-x:auto;}
+    .policy-table{width:100%;border-collapse:collapse;font-size:12px;}
+    .policy-table thead th{background:var(--gray-50);padding:8px 8px;text-align:center;font-weight:600;color:var(--gray-500);border-bottom:1px solid var(--gray-200);white-space:nowrap;font-size:11px;letter-spacing:.2px;}
+    .policy-table tbody td{padding:7px 6px;border-bottom:1px solid var(--gray-100);text-align:center;vertical-align:middle;}
+    .policy-table tbody tr:last-child td{border-bottom:none;}
+    .policy-table tbody tr:hover td{background:#fafbfc;}
+    .policy-table tbody tr.row-locked td{background:#fafbfc;}
+    .policy-table tbody tr.row-expired{opacity:.65;}
+    .policy-table tbody tr.row-expired td{background:var(--gray-50);}
+    .pol-in{width:88px;height:28px;padding:0 6px;border:1px solid var(--gray-200);border-radius:4px;font-size:12px;font-family:inherit;text-align:right;color:var(--gray-700);transition:border-color .15s;}
+    .pol-in:focus{outline:none;border-color:var(--primary);}
+    .pol-in:disabled{background:var(--gray-50);color:var(--gray-400);cursor:not-allowed;border-color:var(--gray-200);}
+    .pol-in.err,.dt-in.err,.qty-in.err{border-color:var(--danger)!important;background:#fef2f2!important;}
+    .qty-in{width:58px;height:28px;padding:0 6px;border:1px solid var(--gray-200);border-radius:4px;font-size:12px;font-family:inherit;text-align:center;color:var(--gray-700);transition:border-color .15s;}
+    .qty-in:focus{outline:none;border-color:var(--primary);}
+    .qty-in:disabled{background:var(--gray-50);color:var(--gray-400);cursor:not-allowed;}
+    .dt-in{width:150px;height:28px;padding:0 5px;border:1px solid var(--gray-200);border-radius:4px;font-size:11px;font-family:inherit;color:var(--gray-700);transition:border-color .15s;}
+    .dt-in:focus{outline:none;border-color:var(--primary);}
+    .dt-in:disabled{background:var(--gray-50);color:var(--gray-400);cursor:not-allowed;}
+    .pol-empty{padding:28px;text-align:center;color:var(--gray-400);font-size:13px;}
+
+    /* ─── BADGES ──────────────────────────────── */
+    .badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:10px;font-size:10.5px;font-weight:700;white-space:nowrap;letter-spacing:.2px;}
+    .badge-active{background:#dcfce7;color:#15803d;}
+    .badge-reserved{background:#dbeafe;color:#1d4ed8;}
+    .badge-expired{background:var(--gray-100);color:var(--gray-500);}
+    .badge-new{background:#fef9c3;color:#a16207;}
+
+    /* ─── MODAL ───────────────────────────────── */
+    .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:2000;align-items:center;justify-content:center;backdrop-filter:blur(2px);}
+    .overlay.open{display:flex;}
+    .modal{background:#fff;border-radius:10px;box-shadow:var(--shadow-lg);display:flex;flex-direction:column;overflow:hidden;max-height:88vh;width:90%;}
+    .modal-sm{max-width:520px;}
+    .modal-md{max-width:720px;}
+    .modal-lg{max-width:960px;}
+    .modal-hd{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-bottom:1px solid var(--gray-100);flex-shrink:0;}
+    .modal-ttl{font-size:15px;font-weight:700;color:var(--gray-900);}
+    .modal-close{width:28px;height:28px;border:none;background:none;cursor:pointer;color:var(--gray-400);font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;border-radius:4px;transition:all .1s;padding:0;}
+    .modal-close:hover{background:var(--gray-100);color:var(--gray-600);}
+    .modal-body{padding:20px 22px;overflow-y:auto;flex:1;}
+    .modal-ft{padding:12px 22px;border-top:1px solid var(--gray-100);display:flex;justify-content:flex-end;gap:8px;flex-shrink:0;}
+    .modal-search-row{display:flex;gap:8px;margin-bottom:16px;align-items:flex-end;flex-wrap:wrap;}
+
+    /* ─── MODAL TABLE ─────────────────────────── */
+    .mtable{width:100%;border-collapse:collapse;font-size:13px;}
+    .mtable thead th{background:var(--gray-50);padding:10px 14px;text-align:left;font-weight:600;color:var(--gray-600);border-bottom:2px solid var(--gray-200);font-size:12px;white-space:nowrap;}
+    .mtable tbody td{padding:10px 14px;border-bottom:1px solid var(--gray-100);color:var(--gray-700);}
+    .mtable tbody tr:last-child td{border-bottom:none;}
+    .mtable tbody tr:hover td{background:var(--gray-50);}
+    .added-tag{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;background:var(--gray-100);color:var(--gray-400);border-radius:4px;font-size:11px;font-weight:500;}
+
+    /* ─── OFFICE MODAL ────────────────────────── */
+    .ctx-box{background:var(--primary-light);border:1px solid #bfdbfe;border-radius:6px;padding:10px 14px;font-size:12px;color:#1d4ed8;margin-bottom:16px;font-weight:500;}
+    .add-row{display:flex;gap:8px;padding:12px 14px;background:var(--gray-50);border-radius:var(--radius);margin-bottom:16px;align-items:flex-end;flex-wrap:wrap;}
+    .office-list-box{border:1px solid var(--gray-200);border-radius:var(--radius);overflow:hidden;}
+    .olist-hd{display:flex;background:var(--gray-50);padding:8px 14px;font-size:11px;font-weight:600;color:var(--gray-500);border-bottom:1px solid var(--gray-200);}
+    .olist-row{display:flex;align-items:center;padding:9px 14px;border-bottom:1px solid var(--gray-100);font-size:13px;}
+    .olist-row:last-child{border-bottom:none;}
+    .history-box{margin-top:18px;border-top:1px solid var(--gray-100);padding-top:14px;}
+    .history-ttl{font-size:12px;font-weight:600;color:var(--gray-500);margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+    .hist-row{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--gray-50);border-radius:4px;font-size:11px;color:var(--gray-500);margin-bottom:4px;}
+    .hist-add{color:#16a34a;font-weight:700;}
+    .hist-del{color:var(--danger);font-weight:700;}
+
+    /* ─── TOAST ───────────────────────────────── */
+    #toast{position:fixed;bottom:28px;right:28px;padding:12px 20px;border-radius:8px;font-size:13px;font-weight:500;color:#fff;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,.2);transition:opacity .3s,transform .3s;transform:translateY(0);}
+
+    /* ─── MISC ────────────────────────────────── */
+    .tr{text-align:right;}
+    .tc{text-align:center;}
+    .mono{font-family:'Courier New',monospace;}
+    .tag-cat{font-size:11px;background:var(--gray-100);padding:2px 8px;border-radius:10px;color:var(--gray-600);}
+
+    ::-webkit-scrollbar{width:6px;height:6px;}
+    ::-webkit-scrollbar-track{background:var(--gray-100);}
+    ::-webkit-scrollbar-thumb{background:var(--gray-300);border-radius:3px;}
+    ::-webkit-scrollbar-thumb:hover{background:var(--gray-400);}
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════
+     GNB
+     ══════════════════════════════════════════════ -->
+<nav class="gnb">
+  <div class="gnb-logo">복지용구 <span>관리시스템</span></div>
+  <ul class="gnb-nav">
+    <li class="gnb-item"><a href="#">대시보드</a></li>
+    <li class="gnb-item">
+      <a href="#">품목관리 <span class="gnb-arrow">▾</span></a>
+      <ul class="gnb-sub">
+        <li><a href="#">품목 목록</a></li>
+        <li><a href="#">카테고리 관리</a></li>
+        <li><a href="#">재고 현황</a></li>
+      </ul>
+    </li>
+    <li class="gnb-item active">
+      <a href="#">매출관리 <span class="gnb-arrow">▾</span></a>
+      <ul class="gnb-sub">
+        <li><a href="#">매출 현황</a></li>
+        <li class="active"><a href="#">매출할인 정책 관리</a></li>
+        <li><a href="#">월별 정산</a></li>
+      </ul>
+    </li>
+    <li class="gnb-item">
+      <a href="#">사업소관리 <span class="gnb-arrow">▾</span></a>
+      <ul class="gnb-sub">
+        <li><a href="#">사업소 목록</a></li>
+        <li><a href="#">등급 관리</a></li>
+        <li><a href="#">담당자 현황</a></li>
+      </ul>
+    </li>
+    <li class="gnb-item"><a href="#">설정</a></li>
+  </ul>
+  <div class="gnb-user">
+    <div class="gnb-user-dot">관</div>
+    <span>관리자</span>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════════════════
+     MAIN
+     ══════════════════════════════════════════════ -->
+<div class="layout">
+  <div class="breadcrumb">
+    <a href="#">홈</a><span class="breadcrumb-sep">/</span>
+    <a href="#">매출관리</a><span class="breadcrumb-sep">/</span>
+    <span class="breadcrumb-cur">매출할인 정책 관리</span>
+  </div>
+  <div class="content">
+
+    <!-- Page Header -->
+    <div class="page-header">
+      <h1 class="page-title">매출할인 정책 관리</h1>
+      <button class="btn btn-primary" onclick="openAddModal()">&#43; 신규 품목 추가</button>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="search-bar">
+      <div class="field-group">
+        <span class="field-label">카테고리</span>
+        <select class="form-select" id="fCat">
+          <option value="">전체</option>
+          <option>욕창예방용품</option>
+          <option>안전용품</option>
+          <option>특수침대</option>
+          <option>보행보조기구</option>
+          <option>이동변기</option>
+          <option>목욕용품</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <span class="field-label">상품명</span>
+        <input class="form-input" id="fName" type="text" placeholder="상품명 검색" style="width:180px;">
+      </div>
+      <div class="field-group">
+        <span class="field-label">상품코드</span>
+        <input class="form-input" id="fCode" type="text" placeholder="PRO…" style="width:180px;">
+      </div>
+      <button class="btn btn-primary" onclick="doSearch()">조회</button>
+      <button class="btn btn-secondary" onclick="resetSearch()">초기화</button>
+    </div>
+
+    <!-- Results -->
+    <div class="results-area" id="resultsArea">
+      <div class="empty-state" id="emptyMsg">
+        <div class="empty-state-icon">📋</div>
+        추가된 품목이 없습니다.<br>
+        <span style="font-size:12px;color:var(--gray-300);margin-top:4px;display:block;">신규 품목 추가 버튼을 눌러 품목을 등록해주세요.</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════
+     MODAL 1 — 신규 품목 추가
+     ══════════════════════════════════════════════ -->
+<div class="overlay" id="addOverlay" onclick="closeAddModal(event)">
+  <div class="modal modal-lg" onclick="event.stopPropagation()">
+    <div class="modal-hd">
+      <span class="modal-ttl">신규 품목 추가</span>
+      <button class="modal-close" onclick="closeAddModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-search-row">
+        <div class="field-group">
+          <span class="field-label">상품명</span>
+          <input class="form-input" id="mSearchName" type="text" placeholder="상품명 입력" style="width:200px;"
+                 onkeyup="searchProducts()">
+        </div>
+        <div class="field-group">
+          <span class="field-label">상품코드</span>
+          <input class="form-input" id="mSearchCode" type="text" placeholder="PRO…" style="width:200px;"
+                 onkeyup="searchProducts()">
+        </div>
+        <button class="btn btn-primary" onclick="searchProducts()">검색</button>
+      </div>
+      <div id="productResults"></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════
+     MODAL 2 — 사업소 특가
+     ══════════════════════════════════════════════ -->
+<div class="overlay" id="officeOverlay" onclick="closeOfficeModal(event)">
+  <div class="modal modal-md" onclick="event.stopPropagation()">
+    <div class="modal-hd">
+      <span class="modal-ttl">사업소 특가 설정</span>
+      <button class="modal-close" onclick="closeOfficeModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="ctx-box" id="officeCtx">품목: — / 수량: —</div>
+
+      <div class="add-row">
+        <div class="field-group" style="flex:1;min-width:160px;">
+          <span class="field-label">사업소명</span>
+          <input class="form-input" id="officeNameIn" list="officeDatalist" placeholder="사업소 검색 및 선택" style="width:100%;">
+        </div>
+        <div class="field-group">
+          <span class="field-label">특가 단가 (원)</span>
+          <input class="form-input" id="officePriceIn" type="text" placeholder="0" style="width:130px;text-align:right;"
+                 oninput="this.value=fmtInput(this.value)">
+        </div>
+        <button class="btn btn-success btn-sm" onclick="addOffice()">추가</button>
+      </div>
+
+      <datalist id="officeDatalist">
+        <option value="수원 사업소">
+        <option value="성남 사업소">
+        <option value="용인 사업소">
+        <option value="안양 사업소">
+        <option value="의정부 사업소">
+        <option value="고양 사업소">
+        <option value="부천 사업소">
+        <option value="광명 사업소">
+        <option value="시흥 사업소">
+        <option value="화성 사업소">
+      </datalist>
+
+      <div id="officeListBox"></div>
+      <div class="history-box">
+        <div class="history-ttl">📋 변경 히스토리</div>
+        <div id="officeHistBox"></div>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-secondary" onclick="closeOfficeModal()">닫기</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════
+     SCRIPT
+     ══════════════════════════════════════════════ -->
+<script>
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// STATIC PRODUCT LIST
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const CATALOG = [
+  {code:'PRO2026012300001', name:'고급 욕창예방매트리스',       cat:'욕창예방용품', base:850000},
+  {code:'PRO2026012300002', name:'욕창예방매트리스 표준형',      cat:'욕창예방용품', base:620000},
+  {code:'PRO2026012300003', name:'ASH-101 안전손잡이',           cat:'안전용품',     base:125000},
+  {code:'PRO2026012300004', name:'ASH-202 욕실 안전바',          cat:'안전용품',     base:98000},
+  {code:'PRO2026012300005', name:'전동침대 Type-A',              cat:'특수침대',     base:1850000},
+  {code:'PRO2026012300006', name:'전동침대 Type-B (경량)',       cat:'특수침대',     base:1480000},
+  {code:'PRO2026012300007', name:'수동휠체어 경량형',            cat:'보행보조기구', base:380000},
+  {code:'PRO2026012300008', name:'접이식 보행보조기 WK-300',     cat:'보행보조기구', base:145000},
+  {code:'PRO2026012300009', name:'이동식 변기 표준형 TC-100',    cat:'이동변기',     base:87000},
+  {code:'PRO2026012300010', name:'이동식 변기 프리미엄 TC-200',  cat:'이동변기',     base:135000},
+  {code:'PRO2026012300011', name:'목욕의자 접이식 A형',          cat:'목욕용품',     base:112000},
+  {code:'PRO2026012300012', name:'CBT-300 이동목욕용 들것',      cat:'목욕용품',     base:230000},
+];
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// STATE
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+let addedItems  = [];       // items in main list
+let officeCtx   = null;     // { itemIdx, policyIdx }
+let officeHist  = [];       // global history log
+let _uid        = 1;
+const uid = () => _uid++;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// HELPERS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function fmt(n) {
+  if (n === null || n === undefined || n === '') return '';
+  return Number(String(n).replace(/[^0-9]/g, '')).toLocaleString('ko-KR');
+}
+function parse(s) {
+  if (!s && s !== 0) return null;
+  const n = parseInt(String(s).replace(/[^0-9]/g, ''), 10);
+  return isNaN(n) ? null : n;
+}
+function fmtInput(s) {
+  const n = parse(s);
+  return n !== null ? n.toLocaleString('ko-KR') : '';
+}
+function nextDayStr() {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  d.setHours(0, 0, 0, 0);
+  return d.toISOString().slice(0, 16);
+}
+function badge(status) {
+  const cls = {사용중:'badge-active', 예약:'badge-reserved', 만료:'badge-expired', 신규:'badge-new'};
+  return `<span class="badge ${cls[status]||''}">${status}</span>`;
+}
+function nowStr() {
+  return new Date().toLocaleString('ko-KR', {hour12:false});
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ADD ITEM MODAL
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function openAddModal() {
+  document.getElementById('mSearchName').value = '';
+  document.getElementById('mSearchCode').value = '';
+  searchProducts();
+  document.getElementById('addOverlay').classList.add('open');
+  document.getElementById('mSearchName').focus();
+}
+function closeAddModal(e) {
+  if (e && e.target !== document.getElementById('addOverlay')) return;
+  document.getElementById('addOverlay').classList.remove('open');
+}
+
+function searchProducts() {
+  const nq = document.getElementById('mSearchName').value.trim().toLowerCase();
+  const cq = document.getElementById('mSearchCode').value.trim().toLowerCase();
+  const added = new Set(addedItems.map(i => i.code));
+
+  const list = CATALOG.filter(p =>
+    (!nq || p.name.toLowerCase().includes(nq)) &&
+    (!cq || p.code.toLowerCase().includes(cq))
+  );
+
+  const cont = document.getElementById('productResults');
+  if (!list.length) {
+    cont.innerHTML = '<div class="empty-state" style="padding:32px;">검색 결과가 없습니다.</div>';
+    return;
+  }
+
+  let h = `<table class="mtable">
+    <thead><tr>
+      <th>상품코드</th><th>품목명</th><th>카테고리</th>
+      <th class="tr">기본가</th><th class="tc">선택</th>
+    </tr></thead><tbody>`;
+
+  list.forEach(p => {
+    const isAdded = added.has(p.code);
+    h += `<tr>
+      <td class="mono" style="font-size:11px;color:var(--gray-400);">${p.code}</td>
+      <td style="font-weight:500;">${p.name}</td>
+      <td><span class="tag-cat">${p.cat}</span></td>
+      <td class="tr" style="font-family:'Courier New',monospace;font-weight:500;">${fmt(p.base)}원</td>
+      <td class="tc">
+        ${isAdded
+          ? '<span class="added-tag">✓ 추가됨</span>'
+          : `<button class="btn btn-primary btn-xs" onclick="addItem('${p.code}')">선택 추가</button>`
+        }
+      </td>
+    </tr>`;
+  });
+  h += '</tbody></table>';
+  cont.innerHTML = h;
+}
+
+function addItem(code) {
+  const p = CATALOG.find(x => x.code === code);
+  if (!p || addedItems.find(x => x.code === code)) return;
+  addedItems.push({
+    code: p.code, name: p.name, cat: p.cat,
+    base: p.base,
+    b10:  Math.round(p.base * 0.95 / 1000) * 1000,
+    b20:  Math.round(p.base * 0.90 / 1000) * 1000,
+    open: true, showExp: false,
+    policies: []
+  });
+  renderAll();
+  searchProducts();
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// SEARCH / FILTER
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function doSearch()    { renderAll(); }
+function resetSearch() {
+  document.getElementById('fCat').value  = '';
+  document.getElementById('fName').value = '';
+  document.getElementById('fCode').value = '';
+  renderAll();
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// RENDER — FULL LIST
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function renderAll() {
+  const catQ  = document.getElementById('fCat').value;
+  const nameQ = document.getElementById('fName').value.trim().toLowerCase();
+  const codeQ = document.getElementById('fCode').value.trim().toLowerCase();
+
+  const area    = document.getElementById('resultsArea');
+  const emptyEl = document.getElementById('emptyMsg');
+
+  // remove existing cards
+  area.querySelectorAll('.acc-item').forEach(el => el.remove());
+
+  const shown = addedItems.filter(item =>
+    (!catQ  || item.cat  === catQ) &&
+    (!nameQ || item.name.toLowerCase().includes(nameQ)) &&
+    (!codeQ || item.code.toLowerCase().includes(codeQ))
+  );
+
+  if (shown.length === 0) {
+    emptyEl.style.display = 'block';
+    emptyEl.innerHTML = addedItems.length === 0
+      ? '<div class="empty-state-icon">📋</div>추가된 품목이 없습니다.<br><span style="font-size:12px;color:var(--gray-300);margin-top:4px;display:block;">신규 품목 추가 버튼을 눌러 품목을 등록해주세요.</span>'
+      : '<div class="empty-state-icon">🔍</div>검색 조건에 맞는 품목이 없습니다.';
+    return;
+  }
+  emptyEl.style.display = 'none';
+
+  shown.forEach(item => {
+    const idx = addedItems.indexOf(item);
+    const el  = document.createElement('div');
+    el.className = 'acc-item' + (item.open ? ' open' : '');
+    el.id = 'acc-' + idx;
+    el.innerHTML = buildAccordion(item, idx);
+    area.appendChild(el);
+  });
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// BUILD ACCORDION HTML
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function buildAccordion(item, idx) {
+  return `
+  <div class="acc-header">
+    <button class="acc-chevron" onclick="toggleAcc(${idx})">▶</button>
+    <span class="item-name">${item.name}</span>
+    <span class="item-code">${item.code}</span>
+    <div class="price-fields">
+      <div class="price-fields-group">
+        <span class="pl">기본가</span>
+        <input class="price-in" type="text" value="${fmt(item.base)}"
+               oninput="this.value=fmtInput(this.value)"
+               onchange="setField(${idx},'base',this.value)">
+      </div>
+      <div class="price-sep"></div>
+      <div class="price-fields-group">
+        <span class="pl">묶음 10개</span>
+        <input class="price-in" type="text" value="${fmt(item.b10)}"
+               oninput="this.value=fmtInput(this.value)"
+               onchange="setField(${idx},'b10',this.value)">
+      </div>
+      <div class="price-sep"></div>
+      <div class="price-fields-group">
+        <span class="pl">묶음 20개</span>
+        <input class="price-in" type="text" value="${fmt(item.b20)}"
+               oninput="this.value=fmtInput(this.value)"
+               onchange="setField(${idx},'b20',this.value)">
+      </div>
+    </div>
+    <div class="header-acts">
+      <button class="btn-toggle ${item.showExp ? 'on' : ''}" onclick="toggleExp(${idx})">
+        ${item.showExp ? '만료정책 숨기기' : '만료정책 보기'}
+      </button>
+      <button class="btn btn-success btn-sm" onclick="saveItem(${idx})">저장</button>
+      <button class="btn btn-secondary btn-sm" onclick="addPolicy(${idx})">+ 정책추가</button>
+      <button class="btn btn-danger btn-sm" onclick="removeItem(${idx})">품목삭제</button>
+    </div>
+  </div>
+  <div class="acc-body">
+    ${buildPolicies(item, idx)}
+  </div>`;
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// BUILD POLICY ROWS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function buildPolicies(item, iIdx) {
+  if (item.policies.length === 0)
+    return '<div class="pol-empty">등록된 정책이 없습니다.</div>';
+
+  const visible = item.policies.filter(p => item.showExp || p.status !== '만료');
+  if (visible.length === 0)
+    return '<div class="pol-empty" style="color:var(--gray-300);">표시할 정책이 없습니다. (만료 정책 숨김 중)</div>';
+
+  let h = `<div class="policy-wrap"><table class="policy-table">
+    <thead><tr>
+      <th style="width:72px;">정책상태</th>
+      <th style="width:94px;">공통가</th>
+      <th style="width:62px;">수량</th>
+      <th style="width:90px;">S등급</th>
+      <th style="width:90px;">A등급</th>
+      <th style="width:90px;">B등급</th>
+      <th style="width:90px;">C등급</th>
+      <th style="width:90px;">D등급</th>
+      <th style="width:96px;">사업소특가</th>
+      <th style="width:154px;">시행일시</th>
+      <th style="width:154px;">종료일시</th>
+      <th style="width:52px;"></th>
+    </tr></thead><tbody>`;
+
+  visible.forEach(p => {
+    const pi       = item.policies.indexOf(p);
+    const locked   = p.status === '사용중';
+    const expired  = p.status === '만료';
+    const canDel   = !locked && !expired;
+    const rowCls   = expired ? 'row-expired' : locked ? 'row-locked' : '';
+    const dis      = locked  ? 'disabled' : '';
+    const oCnt     = p.offices.length;
+
+    h += `<tr class="${rowCls}" id="pr-${iIdx}-${pi}">
+      <td>${badge(p.status)}</td>
+      <td><input class="pol-in" type="text" value="${fmt(p.common)}" ${dis}
+            oninput="this.value=fmtInput(this.value)"
+            onchange="setPol(${iIdx},${pi},'common',this.value)"
+            placeholder="0"></td>
+      <td><input class="qty-in" type="number" value="${p.qty}" min="1" ${dis}
+            onchange="setPol(${iIdx},${pi},'qty',this.value)"></td>
+      <td><input class="pol-in" type="text" value="${fmt(p.pS)}" ${dis}
+            oninput="this.value=fmtInput(this.value)"
+            onchange="setPol(${iIdx},${pi},'pS',this.value)" placeholder="0"></td>
+      <td><input class="pol-in" type="text" value="${fmt(p.pA)}" ${dis}
+            oninput="this.value=fmtInput(this.value)"
+            onchange="setPol(${iIdx},${pi},'pA',this.value)" placeholder="0"></td>
+      <td><input class="pol-in" type="text" value="${fmt(p.pB)}" ${dis}
+            oninput="this.value=fmtInput(this.value)"
+            onchange="setPol(${iIdx},${pi},'pB',this.value)" placeholder="0"></td>
+      <td><input class="pol-in" type="text" value="${fmt(p.pC)}" ${dis}
+            oninput="this.value=fmtInput(this.value)"
+            onchange="setPol(${iIdx},${pi},'pC',this.value)" placeholder="0"></td>
+      <td><input class="pol-in" type="text" value="${fmt(p.pD)}" ${dis}
+            oninput="this.value=fmtInput(this.value)"
+            onchange="setPol(${iIdx},${pi},'pD',this.value)" placeholder="0"></td>
+      <td>
+        <button class="btn btn-secondary btn-xs" onclick="openOfficeModal(${iIdx},${pi})">
+          사업소특가${oCnt > 0 ? ` <span style="background:#dbeafe;color:#1d4ed8;border-radius:10px;padding:0 5px;font-size:10px;font-weight:700;">${oCnt}</span>` : ''}
+        </button>
+      </td>
+      <td><input class="dt-in" type="datetime-local" step="300" value="${p.start}" ${dis}
+            onchange="setPol(${iIdx},${pi},'start',this.value)"></td>
+      <td><input class="dt-in" type="datetime-local" step="300" value="${p.end}" ${dis}
+            onchange="setPol(${iIdx},${pi},'end',this.value)"></td>
+      <td>
+        <button class="btn btn-danger btn-xs"
+                onclick="removePolicy(${iIdx},${pi})"
+                ${!canDel ? 'disabled' : ''}
+                title="${!canDel ? (locked ? '사용 중인 정책은 삭제할 수 없습니다.' : '만료된 정책은 삭제할 수 없습니다.') : ''}">삭제</button>
+      </td>
+    </tr>`;
+  });
+
+  h += '</tbody></table></div>';
+  return h;
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ACCORDION / ITEM ACTIONS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function toggleAcc(idx) {
+  addedItems[idx].open = !addedItems[idx].open;
+  const el = document.getElementById('acc-' + idx);
+  if (el) el.classList.toggle('open', addedItems[idx].open);
+}
+function toggleExp(idx) {
+  addedItems[idx].showExp = !addedItems[idx].showExp;
+  refresh(idx);
+}
+function setField(idx, key, val) {
+  addedItems[idx][key] = parse(val);
+}
+function removeItem(idx) {
+  if (!confirm(`'${addedItems[idx].name}' 품목을 목록에서 삭제하시겠습니까?`)) return;
+  addedItems.splice(idx, 1);
+  renderAll();
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// POLICY ACTIONS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function addPolicy(iIdx) {
+  addedItems[iIdx].policies.push({
+    id: uid(), status: '신규',
+    common: null, qty: 1,
+    pS: null, pA: null, pB: null, pC: null, pD: null,
+    start: nextDayStr(), end: '',
+    offices: []
+  });
+  addedItems[iIdx].open = true;
+  refresh(iIdx);
+}
+function removePolicy(iIdx, pi) {
+  const p = addedItems[iIdx].policies[pi];
+  if (p.status === '사용중' || p.status === '만료') { alert('이 정책은 삭제할 수 없습니다.'); return; }
+  addedItems[iIdx].policies.splice(pi, 1);
+  refresh(iIdx);
+}
+function setPol(iIdx, pi, key, val) {
+  const p = addedItems[iIdx].policies[pi];
+  if (key === 'common' || key === 'pS' || key === 'pA' || key === 'pB' || key === 'pC' || key === 'pD') {
+    p[key] = parse(val);
+  } else if (key === 'qty') {
+    p[key] = parseInt(val) || 1;
+  } else {
+    p[key] = val;
+  }
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// SAVE + VALIDATION
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function saveItem(iIdx) {
+  const item = addedItems[iIdx];
+
+  // Collect input values from DOM (in case user typed without triggering onchange)
+  const card = document.getElementById('acc-' + iIdx);
+  if (card) {
+    card.querySelectorAll('[id^="pr-"]').forEach(row => {
+      const [,a,b] = row.id.split('-');
+      if (parseInt(a) !== iIdx) return;
+      const pi = parseInt(b);
+      const p  = item.policies[pi];
+      if (!p) return;
+      const inputs = row.querySelectorAll('.pol-in, .qty-in, .dt-in');
+      // re-read values
+      const cols = row.querySelectorAll('.pol-in');
+      if (cols[0]) p.common = parse(cols[0].value);
+      if (cols[1]) p.pS     = parse(cols[1].value);
+      if (cols[2]) p.pA     = parse(cols[2].value);
+      if (cols[3]) p.pB     = parse(cols[3].value);
+      if (cols[4]) p.pC     = parse(cols[4].value);
+      if (cols[5]) p.pD     = parse(cols[5].value);
+      const qIn  = row.querySelector('.qty-in');
+      if (qIn) p.qty = parseInt(qIn.value) || 1;
+      const dtIns = row.querySelectorAll('.dt-in');
+      if (dtIns[0]) p.start = dtIns[0].value;
+      if (dtIns[1]) p.end   = dtIns[1].value;
+    });
+  }
+
+  // --- Clear error marks ---
+  clearErrors(iIdx);
+
+  // --- Validation: same qty + overlapping period ---
+  const active = item.policies.filter(p => p.status !== '만료');
+  let hasErr = false;
+
+  for (let i = 0; i < active.length; i++) {
+    for (let j = i + 1; j < active.length; j++) {
+      const a = active[i], b = active[j];
+      if (a.qty !== b.qty) continue;
+      const aS = a.start ? new Date(a.start).getTime() : null;
+      const aE = a.end   ? new Date(a.end).getTime()   : Infinity;
+      const bS = b.start ? new Date(b.start).getTime() : null;
+      const bE = b.end   ? new Date(b.end).getTime()   : Infinity;
+      if (aS === null || bS === null) continue;
+      if (aS < bE && bS < aE) {
+        hasErr = true;
+        markErr(iIdx, item.policies.indexOf(a));
+        markErr(iIdx, item.policies.indexOf(b));
+      }
+    }
+  }
+
+  if (hasErr) {
+    toast('같은 수량에 기간이 중복되는 정책이 있습니다. 확인해주세요.', 'error');
+    return;
+  }
+
+  // --- Promote 신규 → 예약 ---
+  item.policies.forEach(p => { if (p.status === '신규') p.status = '예약'; });
+  refresh(iIdx);
+  toast(`'${item.name}' 정책이 저장되었습니다.`);
+}
+
+function clearErrors(iIdx) {
+  const card = document.getElementById('acc-' + iIdx);
+  if (!card) return;
+  card.querySelectorAll('.err').forEach(el => el.classList.remove('err'));
+  card.querySelectorAll('[style*="outline"]').forEach(el => el.style.outline = '');
+}
+function markErr(iIdx, pi) {
+  const row = document.getElementById(`pr-${iIdx}-${pi}`);
+  if (!row) return;
+  row.querySelectorAll('.dt-in, .qty-in').forEach(el => el.classList.add('err'));
+  row.style.outline = '2px solid #dc2626';
+  row.style.outlineOffset = '-2px';
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// REFRESH SINGLE CARD
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function refresh(iIdx) {
+  const item = addedItems[iIdx];
+  const el   = document.getElementById('acc-' + iIdx);
+  if (!el) return;
+  el.innerHTML = buildAccordion(item, iIdx);
+  el.classList.toggle('open', item.open);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// OFFICE MODAL
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function openOfficeModal(iIdx, pi) {
+  officeCtx = { iIdx, pi };
+  const item = addedItems[iIdx];
+  const p    = item.policies[pi];
+  document.getElementById('officeCtx').textContent =
+    `품목: ${item.name}  /  수량: ${p.qty}개 기준`;
+  document.getElementById('officeNameIn').value  = '';
+  document.getElementById('officePriceIn').value = '';
+  renderOfficeList();
+  renderOfficeHist();
+  document.getElementById('officeOverlay').classList.add('open');
+}
+function closeOfficeModal(e) {
+  if (e && e.target !== document.getElementById('officeOverlay')) return;
+  document.getElementById('officeOverlay').classList.remove('open');
+  if (officeCtx) { refresh(officeCtx.iIdx); officeCtx = null; }
+}
+
+function addOffice() {
+  if (!officeCtx) return;
+  const { iIdx, pi } = officeCtx;
+  const p    = addedItems[iIdx].policies[pi];
+  const name = document.getElementById('officeNameIn').value.trim();
+  const prc  = parse(document.getElementById('officePriceIn').value);
+  if (!name) { alert('사업소명을 입력해주세요.'); return; }
+  if (!prc)  { alert('특가 단가를 입력해주세요.'); return; }
+  if (p.offices.find(o => o.name === name)) { alert('이미 추가된 사업소입니다.'); return; }
+  const entry = { id: uid(), name, price: prc };
+  p.offices.push(entry);
+  officeHist.push({ act:'추가', name, price: prc, pId: p.id, item: addedItems[iIdx].name, time: nowStr() });
+  document.getElementById('officeNameIn').value  = '';
+  document.getElementById('officePriceIn').value = '';
+  renderOfficeList();
+  renderOfficeHist();
+}
+
+function deleteOffice(oid) {
+  if (!officeCtx) return;
+  const { iIdx, pi } = officeCtx;
+  const p   = addedItems[iIdx].policies[pi];
+  const idx = p.offices.findIndex(o => o.id === oid);
+  if (idx < 0) return;
+  const rem = p.offices[idx];
+  officeHist.push({ act:'삭제', name: rem.name, price: rem.price, pId: p.id, item: addedItems[iIdx].name, time: nowStr() });
+  p.offices.splice(idx, 1);
+  renderOfficeList();
+  renderOfficeHist();
+}
+
+function renderOfficeList() {
+  if (!officeCtx) return;
+  const { iIdx, pi } = officeCtx;
+  const list = addedItems[iIdx].policies[pi].offices;
+  const box  = document.getElementById('officeListBox');
+  if (!list.length) {
+    box.innerHTML = '<div style="text-align:center;color:var(--gray-300);padding:20px 0;font-size:13px;">등록된 사업소 특가가 없습니다.</div>';
+    return;
+  }
+  let h = `<div class="office-list-box">
+    <div class="olist-hd"><span style="flex:1;">사업소명</span><span style="width:130px;text-align:right;">특가 단가</span><span style="width:60px;"></span></div>`;
+  list.forEach(o => {
+    h += `<div class="olist-row">
+      <span style="flex:1;">${o.name}</span>
+      <span style="width:130px;text-align:right;font-family:'Courier New',monospace;font-weight:600;">${fmt(o.price)}원</span>
+      <span style="width:60px;text-align:center;"><button class="btn btn-danger btn-xs" onclick="deleteOffice(${o.id})">삭제</button></span>
+    </div>`;
+  });
+  h += '</div>';
+  box.innerHTML = h;
+}
+
+function renderOfficeHist() {
+  if (!officeCtx) return;
+  const { iIdx, pi } = officeCtx;
+  const pId = addedItems[iIdx].policies[pi].id;
+  const hist = officeHist.filter(h => h.pId === pId);
+  const box  = document.getElementById('officeHistBox');
+  if (!hist.length) {
+    box.innerHTML = '<div style="color:var(--gray-300);font-size:12px;padding:4px 0;">변경 이력이 없습니다.</div>';
+    return;
+  }
+  box.innerHTML = hist.slice().reverse().map(h =>
+    `<div class="hist-row">
+      <span class="${h.act === '추가' ? 'hist-add' : 'hist-del'}">${h.act}</span>
+      <span style="font-weight:500;">${h.name}</span>
+      <span style="font-family:'Courier New',monospace;">${fmt(h.price)}원</span>
+      <span style="margin-left:auto;color:var(--gray-400);">${h.time}</span>
+    </div>`
+  ).join('');
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// TOAST
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function toast(msg, type = 'success') {
+  const ex = document.getElementById('toast');
+  if (ex) ex.remove();
+  const t = document.createElement('div');
+  t.id = 'toast';
+  t.style.cssText = `background:${type === 'error' ? '#dc2626' : '#16a34a'}`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateY(12px)'; }, 2800);
+  setTimeout(() => t.remove(), 3100);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// SAMPLE DATA INIT
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+(function init() {
+  addedItems.push({
+    code: 'PRO2026012300001', name: '고급 욕창예방매트리스',
+    cat: '욕창예방용품', base: 850000, b10: 810000, b20: 780000,
+    open: true, showExp: false,
+    policies: [
+      {
+        id: uid(), status: '만료', common: 820000, qty: 1,
+        pS: 850000, pA: 840000, pB: 830000, pC: 820000, pD: 800000,
+        start: '2025-01-01T00:00', end: '2025-12-31T23:55',
+        offices: []
+      },
+      {
+        id: uid(), status: '사용중', common: 840000, qty: 1,
+        pS: 850000, pA: 845000, pB: 840000, pC: 835000, pD: 820000,
+        start: '2026-01-01T00:00', end: '2026-12-31T23:55',
+        offices: [
+          { id: uid(), name: '수원 사업소', price: 800000 },
+          { id: uid(), name: '성남 사업소', price: 810000 },
+        ]
+      },
+      {
+        id: uid(), status: '예약', common: 860000, qty: 1,
+        pS: 870000, pA: 865000, pB: 860000, pC: 855000, pD: 840000,
+        start: '2027-01-01T00:00', end: '2027-12-31T23:55',
+        offices: []
+      },
+      {
+        id: uid(), status: '사용중', common: 790000, qty: 10,
+        pS: 810000, pA: 800000, pB: 790000, pC: 780000, pD: 760000,
+        start: '2026-01-01T00:00', end: '2026-12-31T23:55',
+        offices: []
+      },
+    ]
+  });
+
+  addedItems.push({
+    code: 'PRO2026012300003', name: 'ASH-101 안전손잡이',
+    cat: '안전용품', base: 125000, b10: 118000, b20: 112000,
+    open: false, showExp: false,
+    policies: []
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
